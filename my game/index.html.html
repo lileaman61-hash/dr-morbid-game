@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dr Morbid - Horror Game</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<script src="https://threejs.org/build/three.js"></script>
+<script src="https://threejs.org/examples/js/controls/OrbitControls.js"></script>
+<script>
+  // Scene setup
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111111);
+  scene.fog = new THREE.Fog(0x000000, 10, 80);
+
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 5, 12);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  document.body.appendChild(renderer.domElement);
+
+  // Controls
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.minDistance = 2;
+  controls.maxDistance = 50;
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x222222));
+  const pointLight = new THREE.PointLight(0xff0000, 0.6, 50);
+  pointLight.position.set(0, 10, 0);
+  scene.add(pointLight);
+
+  // Ground
+  const groundGeo = new THREE.PlaneGeometry(100, 100);
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 1 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // House group
+  const houses = new THREE.Group();
+  const houseGeo = new THREE.BoxGeometry(5, 5, 5, 2, 2, 2);
+  const roofGeo = new THREE.ConeGeometry(4, 3, 4);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 1 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 1 });
+
+  function createHouse(x, z) {
+    const house = new THREE.Group();
+    const walls = new THREE.Mesh(houseGeo, wallMat);
+    walls.position.y = 2.5;
+    house.add(walls);
+
+    const roof = new THREE.Mesh(roofGeo, roofMat);
+    roof.position.y = 5;
+    roof.rotation.y = Math.PI / 4;
+    house.add(roof);
+
+    house.position.set(x, 0, z);
+    houses.add(house);
+  }
+
+  createHouse(-10, -10);
+  createHouse(10, -10);
+  createHouse(0, -20);
+  createHouse(-15, 15);
+  createHouse(15, 15);
+  scene.add(houses);
+
+  // Dr Morbid
+  const drMorbidGeo = new THREE.SphereGeometry(1, 16, 16);
+  const drMorbidMat = new THREE.MeshStandardMaterial({ color: 0x00ff00, roughness: 0.6 });
+  const drMorbid = new THREE.Mesh(drMorbidGeo, drMorbidMat);
+  drMorbid.position.set(0, 1, 0);
+  scene.add(drMorbid);
+
+  // Hat
+  const hatGeo = new THREE.CylinderGeometry(1.5, 0.5, 2, 12);
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+  const hat = new THREE.Mesh(hatGeo, hatMat);
+  hat.position.set(0, 2.5, 0);
+  scene.add(hat);
+
+  // Ghosts
+  const ghosts = [];
+  const ghostGeo = new THREE.SphereGeometry(0.8, 12, 12);
+  const ghostMat = new THREE.MeshStandardMaterial({ 
+    color: 0xffffff, transparent: true, opacity: 0.5, emissive: 0x888888 
+  });
+
+  for (let i = 0; i < 5; i++) {
+    const ghost = new THREE.Mesh(ghostGeo, ghostMat);
+    scene.add(ghost);
+    ghosts.push(ghost);
+  }
+
+  // Animation
+  let time = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+
+    ghosts.forEach((ghost, i) => {
+      const angle = time + i * (Math.PI * 2 / ghosts.length);
+      const radius = 5 + Math.sin(time * 2) * 2;
+      ghost.position.x = drMorbid.position.x + Math.cos(angle) * radius;
+      ghost.position.z = drMorbid.position.z + Math.sin(angle) * radius;
+      ghost.position.y = drMorbid.position.y + 2 + Math.sin(time * 3 + i) * 1;
+    });
+
+    time += 0.01;
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
